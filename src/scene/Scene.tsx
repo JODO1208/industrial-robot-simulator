@@ -6,6 +6,7 @@ import { useStore, stateAt } from '../state/store';
 import { Robot3D } from './Robot3D';
 import { Floor, Obstacles, TargetMarkers, WorkspaceBox } from './Environment3D';
 import { TrajectoryView } from './Trajectory3D';
+import { ProgramMarkers, RestingWorkpiece } from './Program3D';
 
 // Z-up world (robotics convention) – must be set before any Object3D/camera is created
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
@@ -84,6 +85,7 @@ export function Scene() {
   const result = useStore((s) => s.result);
   const view = useStore((s) => s.view);
   const hoverT = useStore((s) => s.hoverT);
+  const mode = useStore((s) => s.mode);
 
   const hitIds = useMemo(() => {
     const ids = new Set<string>();
@@ -105,6 +107,12 @@ export function Scene() {
     const st = useStore.getState();
     if (!st.view.torqueColors) return null;
     return stateAt(st.result, st.t)?.util ?? null;
+  };
+  const getCarried = () => {
+    const st = useStore.getState();
+    if (st.mode !== 'program') return true;
+    const s = stateAt(st.result, st.t);
+    return s ? !!(s.a.carried && s.b.carried) || !!(s.f < 0.5 ? s.a.carried : s.b.carried) : false;
   };
   const getGhostQ = () => {
     const st = useStore.getState();
@@ -132,8 +140,8 @@ export function Scene() {
       {view.workspace && <WorkspaceBox />}
       <axesHelper args={[0.35]} position={[0, 0, 0.003]} />
       <Obstacles hitIds={hitIds} />
-      <TargetMarkers />
-      <Robot3D model={scenario.model} tool={scenario.tool} payload={scenario.payload} getQ={getQ} getUtil={getUtil} showAxes={view.axes} showFrames={view.frames} showCapsules={view.capsules} />
+      {mode === 'program' ? <><ProgramMarkers /><RestingWorkpiece /></> : <TargetMarkers />}
+      <Robot3D model={scenario.model} tool={scenario.tool} payload={scenario.payload} getQ={getQ} getUtil={getUtil} getCarried={getCarried} showAxes={view.axes} showFrames={view.frames} showCapsules={view.capsules} />
       {hoverT !== null && <Robot3D model={scenario.model} tool={scenario.tool} payload={scenario.payload} getQ={getGhostQ} ghost ghostColor="#38bdf8" />}
       <TrajectoryView />
       {view.tcp && <TcpMarker />}

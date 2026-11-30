@@ -44,6 +44,13 @@ export function Timeline() {
       // phase boundaries of the time scaling
       g.fillStyle = '#475569';
       for (const ph of result.timed?.phases() ?? []) g.fillRect((ph / T) * w, 6, 1, 16);
+      // program steps: boundaries + step numbers, gripper actions highlighted
+      for (const sg of result.segments ?? []) {
+        const x0 = (sg.t0 / T) * w, x1 = (sg.t1 / T) * w;
+        if (sg.kind !== 'move') { g.fillStyle = sg.kind === 'wait' ? 'rgba(148,163,184,0.35)' : 'rgba(163,230,53,0.45)'; g.fillRect(x0, 19, Math.max(1, x1 - x0), 3); }
+        g.fillStyle = '#64748b'; g.fillRect(x0, 0, 1, 28);
+        if (x1 - x0 > 12) { g.fillStyle = '#94a3b8'; g.font = '9px ui-monospace, Menlo, monospace'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(String(sg.index + 1), x0 + 2, 0); }
+      }
       // progress
       g.fillStyle = 'rgba(56,189,248,0.35)'; g.fillRect(0, 10, (t / T) * w, 8);
       g.fillStyle = '#e2e8f0'; g.fillRect((t / T) * w - 1, 2, 2, 24);

@@ -6,14 +6,23 @@ import { ObstacleKind } from '../core/collision/world';
 import { obstacleColor } from '../scene/Environment3D';
 import { defaultScenario } from '../core/sim/defaults';
 import { DEG, RAD } from '../core/math/linalg';
+import { ProgramSection } from './ProgramEditor';
 
 const pct = (v: number) => `${(v * 100).toFixed(0)} %`;
 
 export function LeftPanel() {
   const open = useStore((s) => s.panels.left);
+  const mode = useStore((s) => s.mode);
+  const setMode = useStore((s) => s.setMode);
   return (
     <aside className={`side ${open ? '' : 'collapsed'}`}>
-      <TaskSection />
+      <div className="mode-switch">
+        <Seg value={mode} onChange={setMode} options={[
+          { v: 'program', label: 'Ablauf (Programm)', title: 'Mehrschrittiges Roboterprogramm: Bewegungen, Greifen, Warten' },
+          { v: 'single', label: 'Einzelbewegung', title: 'Eine Bewegung von Start zu Ziel' },
+        ]} />
+      </div>
+      {mode === 'program' ? <ProgramSection /> : <TaskSection />}
       <PlanningSection />
       <ObstacleSection />
       <PayloadSection />
@@ -77,17 +86,19 @@ function TaskSection() {
 
 function PlanningSection() {
   const scn = useStore((s) => s.scenario);
+  const mode = useStore((s) => s.mode);
   const update = useStore((s) => s.update);
   const L = scn.limits;
   const setL = (patch: Partial<typeof L>) => update((s) => ({ ...s, limits: { ...s.limits, ...patch } }));
   return (
-    <Section title="Trajektorienplanung">
-      <div className="field">
+    <Section title={mode === 'program' ? 'Globale Bewegungsgrenzen' : 'Trajektorienplanung'}>
+      {mode === 'program' && <span className="hint">Gelten für alle Schritte; jeder Schritt skaliert sie mit seiner eigenen Geschwindigkeit.</span>}
+      {mode === 'single' && <div className="field">
         <span>Verfahren</span>
         <select value={scn.planner} onChange={(e) => update((s) => ({ ...s, planner: e.target.value as PlannerType }), { immediate: true })}>
           {(Object.keys(PLANNER_LABEL) as PlannerType[]).map((k) => <option key={k} value={k}>{PLANNER_LABEL[k]}</option>)}
         </select>
-      </div>
+      </div>}
       <div className="row">
         <label>Profil</label>
         <Seg<ProfileType> value={L.profile} onChange={(v) => setL({ profile: v })} options={[
@@ -101,12 +112,12 @@ function PlanningSection() {
       <Slider label="Ruck" value={L.jerkScale} min={0.05} max={1.5} step={0.05} fmt={pct} onChange={(v) => setL({ jerkScale: v })} />
       <Slider label="TCP v max" value={L.tcpVmax} min={0.05} max={3} step={0.05} fmt={(v) => `${(v * 1000).toFixed(0)} mm/s`} onChange={(v) => setL({ tcpVmax: v })} title="Bahngeschwindigkeit (LIN/SPLINE)" />
       <Slider label="TCP a max" value={L.tcpAmax} min={0.5} max={15} step={0.5} fmt={(v) => `${v.toFixed(1)} m/s²`} onChange={(v) => setL({ tcpAmax: v })} />
-      <div className="row">
+      {mode === 'single' && <div className="row">
         <label>Bewegungszeit</label>
         <Toggle label="vorgeben" checked={L.desiredDuration !== null} onChange={(c) => setL({ desiredDuration: c ? 3 : null })} />
         {L.desiredDuration !== null && <div style={{ width: 80 }}><NumberInput value={L.desiredDuration} digits={2} step={0.1} min={0.1} onChange={(v) => setL({ desiredDuration: v })} /></div>}
-      </div>
-      {scn.planner === 'rrt' && (
+      </div>}
+      {(scn.planner === 'rrt' || mode === 'program') && (
         <>
           <Slider label="RRT Schrittweite" value={scn.rrt.stepSize} min={0.05} max={0.5} step={0.01} fmt={(v) => `${(v * RAD).toFixed(0)}°`} onChange={(v) => update((s) => ({ ...s, rrt: { ...s.rrt, stepSize: v } }))} />
           <div className="row">

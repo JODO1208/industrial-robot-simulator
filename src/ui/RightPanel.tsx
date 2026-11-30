@@ -23,9 +23,18 @@ function LiveState() {
   const st = stateAt(result, t);
   if (!st) return <Section title="Aktueller Zustand"><span className="hint">Keine gültige Trajektorie.</span></Section>;
   const abc = toABC(st.sample.tcpR).map((v) => v * RAD);
+  const seg = result?.segments?.find((sg) => t >= sg.t0 && t <= sg.t1 + 1e-9);
   const d = dilation; // during a controlled stop actual velocities are scaled
   return (
     <Section title="Aktueller Zustand" right={<span className="mono hint">t = {t.toFixed(3)} s</span>}>
+      {seg && (
+        <div className="row" style={{ gap: 6, padding: '4px 6px', borderRadius: 6, background: 'var(--panel-2)' }}>
+          <span className="mono" style={{ color: 'var(--accent)' }}>Schritt {seg.index + 1}</span>
+          <b style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{seg.name}</b>
+          <span className="badge">{seg.kind === 'move' ? seg.planner?.toUpperCase() : seg.kind === 'grip' ? 'GREIFEN' : seg.kind === 'release' ? 'ABLEGEN' : 'WARTEN'}</span>
+          <span className="badge" style={{ color: st.sample.carried ? '#7dd3fc' : undefined }}>{st.sample.carried ? 'mit Teil' : 'leer'}</span>
+        </div>
+      )}
       <div className="kv">
         <span>TCP X / Y / Z</span><span>{st.tcp.map((v) => (v * 1000).toFixed(1)).join(' / ')} mm</span>
         <span>TCP A / B / C</span><span>{abc.map((v) => v.toFixed(1)).join(' / ')} °</span>

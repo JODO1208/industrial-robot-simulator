@@ -27,6 +27,9 @@ export interface Scenario {
   dynamicScaling: boolean;
   rrt: RRTOptions;
   sampleDt: number;
+  /** Optional exact start configuration (program steps continue from the previous end
+   *  configuration instead of solving IK for the start pose). */
+  startQ?: number[];
 }
 
 export interface Sample {
@@ -48,6 +51,10 @@ export interface Sample {
   clearance: number;
   contact: ContactInfo | null;
   level: SafetyLevel;
+  /** Program mode: index of the program step this sample belongs to. */
+  step?: number;
+  /** Program mode: payload carried by the gripper at this sample. */
+  carried?: boolean;
 }
 
 export interface JointStats {
@@ -92,6 +99,21 @@ export interface SimulationResult {
   events: SafetyEvent[];
   metrics: Metrics | null;
   computeMs: number;
+  /** Program mode: time segments of the individual steps. */
+  segments?: ProgramSegment[];
+}
+
+export interface ProgramSegment {
+  stepId: string;
+  index: number;
+  name: string;
+  kind: 'move' | 'grip' | 'release' | 'wait';
+  planner?: PlannerType;
+  t0: number;
+  t1: number;
+  carried: boolean;
+  status: SafetyLevel;
+  message: string;
 }
 
 export const poseOf = (p: Vec3, abcDeg: Vec3): Transform => ({ p: [...p] as Vec3, R: fromABC(abcDeg[0] * DEG, abcDeg[1] * DEG, abcDeg[2] * DEG) });
@@ -106,8 +128,14 @@ export const lossCoefficient = (tauMax: number) => 0.3 * tauMax;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 export function solveStartGoal(scn: Scenario) {
-  const startPose = poseOf(scn.start.p, scn.start.abc);
   const goalPose = poseOf(scn.goal.p, scn.goal.abc);
+  if (scn.startQ) {
+    const startPose = forwardKinematics(scn.model, scn.startQ, scn.tool).tcp;
+    const ikS = { q: [...scn.startQ], ok: true, posErr: 0, rotErr: 0, iterations: 0 };
+    const ikG = solveIK(scn.model, scn.tool, goalPose, ikS.q, { extraSeeds: fallbackSeeds() });
+    return { startPose, goalPose, ikS, ikG };
+  }
+  const startPose = poseOf(scn.start.p, scn.start.abc);
   const ikS = solveIK(scn.model, scn.tool, startPose, HOME_Q, { extraSeeds: fallbackSeeds() });
   const ikG = solveIK(scn.model, scn.tool, goalPose, ikS.q, { extraSeeds: fallbackSeeds() });
   return { startPose, goalPose, ikS, ikG };
@@ -302,11 +330,13 @@ export function computeMetrics(scn: Scenario, samples: Sample[]): Metrics {
 /** Linear interpolation of a sample at arbitrary time (for playback between samples). */
 export function sampleAt(samples: Sample[], t: number): { i: number; f: number } {
   if (!samples.length) return { i: 0, f: 0 };
-  const T = samples[samples.length - 1].t;
-  const tt = Math.min(T, Math.max(0, t));
-  const dt = samples.length > 1 ? samples[1].t - samples[0].t : 1;
-  const i = Math.min(samples.length - 2, Math.max(0, Math.floor(tt / dt)));
-  return { i, f: samples.length > 1 ? (tt - samples[i].t) / dt : 0 };
+  if (samples.length === 1) return { i: 0, f: 0 };
+  const tt = Math.min(samples[samples.length - 1].t, Math.max(samples[0].t, t));
+  // binary search (sample spacing is not uniform when program segments are concatenated)
+  let lo = 0, hi = samples.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (samples[m].t <= tt) lo = m; else hi = m; }
+  const span = samples[hi].t - samples[lo].t;
+  return { i: lo, f: span > 1e-12 ? (tt - samples[lo].t) / span : 0 };
 }
 
 export const lerpArr = (a: number[], b: number[], f: number) => a.map((v, k) => v + (b[k] - v) * f);

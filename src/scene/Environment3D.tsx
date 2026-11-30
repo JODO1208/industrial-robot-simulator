@@ -25,7 +25,10 @@ export function usePickHandler() {
     if (!pickMode) return false;
     e.stopPropagation();
     const p: Vec3 = [e.point.x, e.point.y, Math.max(0.05, e.point.z) + 0.12];
-    if (pickMode === 'goal') update((s) => ({ ...s, goal: { ...s.goal, p } }), { immediate: true });
+    if (pickMode === 'step') {
+      const st = useStore.getState();
+      if (st.selectedStep) st.updateStep(st.selectedStep, { target: { ...(st.program.steps.find((x) => x.id === st.selectedStep)?.target ?? { abc: [0, 0, 180] }), p } });
+    } else if (pickMode === 'goal') update((s) => ({ ...s, goal: { ...s.goal, p } }), { immediate: true });
     else if (pickMode === 'start') update((s) => ({ ...s, start: { ...s.start, p } }), { immediate: true });
     else update((s) => ({ ...s, viaPoints: [...s.viaPoints, p] }), { immediate: true });
     if (pickMode !== 'via') setPickMode(null);
