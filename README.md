@@ -1,5 +1,11 @@
 # RoboSim – Interaktiver Trajektorien- & Dynamiksimulator für Industrieroboter
 
+[![CI](https://github.com/JODO1208/industrial-robot-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/JODO1208/industrial-robot-simulator/actions/workflows/ci.yml)
+[![Pages](https://github.com/JODO1208/industrial-robot-simulator/actions/workflows/pages.yml/badge.svg)](https://jodo1208.github.io/industrial-robot-simulator/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**▶ Live-Demo: <https://jodo1208.github.io/industrial-robot-simulator/>** – läuft direkt im Browser, keine Installation nötig.
+
 Interaktive, browserbasierte Simulationsumgebung für einen 6-Achs-Industrieroboter in einer
 Maschinenbeschickungszelle. Bewegungsplanung, Zeitparametrierung, Starrkörperdynamik,
 Kollisionsprüfung, Gelenkregelung und ein konzeptionelles Sicherheitsmodell laufen
