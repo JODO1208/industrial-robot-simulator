@@ -6,6 +6,14 @@ import { LEVEL_LABEL } from '../core/safety/safety';
 import { Metrics } from '../core/sim/simulate';
 
 export function CompareTab() {
+  const mode = useStore((s) => s.mode);
+  if (mode === 'program')
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(330px, 420px) 1fr', gap: 10 }}>
+        <BeforeAfter />
+        <div className="card"><h4>Optimierung</h4><div className="hint">Die Kandidatenbewertung arbeitet auf einer einzelnen Bewegung. Wechseln Sie links auf „Einzelbewegung“, um Strategien zu vergleichen. Im Ablauf-Modus können Sie pro Schritt Bewegungsart, Profil und Geschwindigkeit wählen; der Vorher/Nachher-Vergleich zeigt die Wirkung auf den gesamten Zyklus.</div></div>
+      </div>
+    );
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(330px, 420px) 1fr', gap: 10 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

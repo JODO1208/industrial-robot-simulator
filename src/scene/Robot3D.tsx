@@ -16,6 +16,8 @@ export interface RobotVisualProps {
   payload: PayloadSpec;
   getQ: () => number[] | null;
   getUtil?: () => number[] | null;
+  /** Program mode: whether the payload is currently in the gripper. */
+  getCarried?: () => boolean;
   ghost?: boolean;
   ghostColor?: string;
   showFrames?: boolean;
@@ -39,6 +41,7 @@ export function Robot3D(p: RobotVisualProps) {
   const jointRefs = useRef<(THREE.Group | null)[]>([]);
   const ringMats = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
   const tmp = useMemo(() => new THREE.Color(), []);
+  const payloadRef = useRef<THREE.Mesh>(null);
 
   const mats = useMemo(() => {
     if (p.ghost) {
@@ -56,6 +59,7 @@ export function Robot3D(p: RobotVisualProps) {
   }, [p.ghost, p.ghostColor]);
 
   useFrame(() => {
+    if (payloadRef.current) payloadRef.current.visible = p.getCarried ? p.getCarried() : true;
     const q = p.getQ();
     if (!q) return;
     p.model.joints.forEach((j, i) => {
@@ -158,7 +162,7 @@ export function Robot3D(p: RobotVisualProps) {
                   {/* TCP frame */}
                   <group position={[L, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
                     {p.payload.mass > 0 && (
-                      <mesh position={p.payload.com} material={mats.payload} castShadow>
+                      <mesh ref={payloadRef} position={p.payload.com} material={mats.payload} castShadow>
                         <boxGeometry args={p.payload.size} />
                       </mesh>
                     )}

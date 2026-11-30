@@ -190,7 +190,33 @@ Grenzen: diskrete Auswahl statt kontinuierlicher Optimalsteuerung; die gewichtet
 findet nur Punkte auf der konvexen Hülle der Pareto-Front; Ergebnis hängt von der
 Kandidatenmenge und von der Normierung ab.
 
-## 9. Sicherheitsannahmen
+## 9. Roboterprogramm (Ablauf)
+
+Quelltext: `src/core/program/program.ts`
+
+Ein Programm besteht aus einer Grundstellung und einer Folge von Schritten:
+Bewegung (PTP/LIN/SPLINE/RRT mit eigener Zielpose, Geschwindigkeit, Profil), Greifen,
+Ablegen und Warten.
+
+- Die Grundstellung wird per IK gelöst; **jeder Bewegungsschritt startet exakt in der
+  Endkonfiguration des vorigen Schritts** (`Scenario.startQ`), es gibt also keine
+  Konfigurationssprünge zwischen Schritten. Nur die Zielpose wird per IK (Startwert = aktuelle
+  Konfiguration) gelöst.
+- Die Nutzlast ist nur zwischen „Greifen“ und „Ablegen“ Teil des Dynamik- und
+  Kollisionsmodells; Greif-/Warteschritte sind Stillstandsphasen mit statischem Haltemoment.
+- Annäherungsschritte unterdrücken die Abstandswarnung (Sicherheitsabstand = 0),
+  Kollisionen werden weiterhin geprüft – vergleichbar mit bewusst nahen Greif-/Fügebewegungen.
+- Die Teilergebnisse werden zu einer durchgehenden Zeitachse zusammengesetzt; Ereignisse
+  erhalten den Schrittnamen. Schlägt ein Schritt fehl, endet der Ablauf dort (ungültig), die
+  bis dahin geplanten Schritte bleiben abspielbar.
+- Bei „Zyklus wiederholen“ wird geprüft, ob Endpose und Greiferzustand dem Anfang entsprechen.
+- Unveränderte Schritte (gleiche Eingaben inkl. Startkonfiguration) werden aus einem Cache übernommen.
+
+Grenzen: Zwischen den Schritten wird angehalten (kein Überschleifen); der Greifvorgang ist
+eine feste Zeitspanne ohne Greiferkinematik; das Werkstück wird als Quader mit
+Kapsel-Kollisionsmodell genähert.
+
+## 10. Sicherheitsannahmen
 
 Siehe [SAFETY.md](SAFETY.md).
 

@@ -3,7 +3,7 @@ import { useFrame, ThreeEvent } from '@react-three/fiber';
 import { Line, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { useStore, stateAt } from '../state/store';
-import { SimulationResult } from '../core/sim/simulate';
+import { SimulationResult, sampleAt } from '../core/sim/simulate';
 import { Vec3 } from '../core/math/linalg';
 import { LEVEL_RANK } from '../core/safety/safety';
 
@@ -54,13 +54,12 @@ function PlannedPath({ result }: { result: SimulationResult }) {
     () => result.samples.map((s) => new THREE.Color(LEVEL_RANK[s.level] >= 1 ? LEVEL_COLOR[s.level] : '#38bdf8')),
     [result],
   );
-  const dt = result.samples.length > 1 ? result.samples[1].t - result.samples[0].t : 1;
 
   useFrame(() => {
     const st = useStore.getState();
     const n = pts.length;
     if (traversed.current?.geometry) {
-      const i = Math.max(1, Math.min(n - 1, Math.floor(st.t / dt) + 1));
+      const i = Math.max(1, Math.min(n - 1, sampleAt(result.samples, st.t).i + 1));
       traversed.current.geometry.instanceCount = i;
     }
     if (full.current?.geometry) {

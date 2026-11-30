@@ -29,7 +29,15 @@ vollständig im Browser und sind als unabhängig testbare TypeScript-Module impl
 - Ein-/ausblendbar: Gelenkachsen, Koordinatensysteme, TCP, Kollisionsmodell (Kapseln), Arbeitsraum
 - Interaktive Umgebung: Boxen, Säulen, Werkstücke, Tische, Werkzeugmaschine, Schutzbereiche – hinzufügen, verschieben, drehen, skalieren, deaktivieren, entfernen (3D-Gizmo oder Zahleneingabe)
 
-**Planung**
+**Ablauf-Editor (Roboterprogramm)**
+- Mehrschrittige Programme wie an einer echten Beladezelle: Bewegungsschritte (PTP, LIN, SPLINE, RRT), **Greifen**, **Ablegen**, **Warten**
+- Pro Schritt: Zielpose (Eingabe, Gizmo, Klick in die Szene oder **Teach** = aktuelle TCP-Pose übernehmen), Geschwindigkeit, Profil, Zwischenpunkte, Annäherungsbewegung
+- Schritte einfügen, umsortieren, deaktivieren, löschen; Zyklus wiederholen; Start mit Werkstück
+- Jeder Schritt startet exakt in der Gelenkstellung, in der der vorige endet; das Werkstück ist nur zwischen Greifen und Ablegen Teil des Dynamikmodells und wird davor/danach an Greif- bzw. Ablageposition dargestellt
+- Zykluszeit, Dauer und Status je Schritt, Schrittgrenzen in der Timeline; unveränderte Schritte werden aus einem Cache übernommen
+- Beispielablauf: Werkstück vom Tisch greifen, um die Maschine herum zur Öffnung fahren, einlegen, zurück in die Grundstellung, Bearbeitung abwarten
+
+**Planung (Einzelbewegung)**
 - Start-/Zielpose per XYZ+ABC-Eingabe, 3D-Gizmo (verschieben/drehen) oder Klick in die Szene
 - **PTP** (synchron im Gelenkraum), **LIN** (lineare TCP-Bahn), **SPLINE** (C2-Spline durch Zwischenpunkte), **RRT-Connect** (hindernisvermeidend, mit Shortcutting)
 - Zeitprofile: ruckbegrenzte **S-Kurve** (7 Phasen), **Trapez**, **Polynom 5. Ordnung**
@@ -116,6 +124,7 @@ src/
     safety/             Sicherheitsbewertung und Ereignisse
     optimize/           Kandidatenerzeugung, Mehrzielbewertung, Pareto
     sim/                Pipeline (IK → Planung → Zeit → Dynamik → Sicherheit), Erklärungen
+    program/            Roboterprogramm (Schritte, Greifen/Ablegen), Programmsimulation
   state/                Anwendungszustand, Wiedergabe, Stopp-Logik
   scene/                3D-Darstellung (Roboter, Umgebung, Bahnen, Marker)
   charts/               Canvas-Zeitreihen und Heatmap
@@ -140,7 +149,7 @@ Wesentliche Verfahren:
 
 ## Tests
 
-54 Unit-Tests (`npm test`) prüfen u. a.:
+62 Unit-Tests (`npm test`) prüfen u. a.:
 
 - Vorwärtskinematik gegen Handrechnung, Jacobi-Matrix gegen numerische Ableitung
 - IK-Rundlauf FK(IK(x)) = x, Fehlschlag außerhalb der Reichweite, Gelenkgrenzen
@@ -152,6 +161,7 @@ Wesentliche Verfahren:
 - Sicherheit: Zustandsklassifikation, Gelenkgrenzen, reduzierte Geschwindigkeit, Nennlast
 - Optimierung: Gewichtung, Ausschluss unzulässiger Kandidaten, Normierung, Pareto-Front
 - Momentenbasierte Zeitskalierung beseitigt Überlast
+- Ablauf: Standardzyklus kollisionsfrei, stetige Zeit und Gelenkstellung über Schrittgrenzen, Ziele erreicht, Nutzlast nur zwischen Greifen und Ablegen, Cache, Abbruch bei unerreichbarem Schritt, Zyklusschluss
 
 ## Grenzen des Modells (Auszug)
 

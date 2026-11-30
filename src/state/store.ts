@@ -5,6 +5,8 @@ import { Obstacle, ObstacleKind } from '../core/collision/world';
 import { Vec3 } from '../core/math/linalg';
 import { explainChange } from '../core/sim/explain';
 import { Candidate, Weights, OptimizeOptions, defaultOptimizeOptions, optimize } from '../core/optimize/optimize';
+import { Program, ProgramStep, StepCache, defaultProgram, simulateProgram } from '../core/program/program';
+import { RAD, toABC } from '../core/math/linalg';
 
 /**
  * Application state (UI layer). The simulation core is pure; this store only orchestrates:
@@ -13,8 +15,9 @@ import { Candidate, Weights, OptimizeOptions, defaultOptimizeOptions, optimize }
 
 export type RunState = 'idle' | 'playing' | 'paused' | 'finished' | 'stopping' | 'stopped';
 export type BottomTab = 'joints' | 'torques' | 'tcp' | 'control' | 'compare' | 'safety' | 'model';
-export type PickMode = null | 'start' | 'goal' | 'via';
-export type Selection = { type: 'obstacle'; id: string } | { type: 'start' } | { type: 'goal' } | { type: 'via'; index: number } | null;
+export type PickMode = null | 'start' | 'goal' | 'via' | 'step';
+export type Mode = 'single' | 'program';
+export type Selection = { type: 'obstacle'; id: string } | { type: 'start' } | { type: 'goal' } | { type: 'via'; index: number } | { type: 'home' } | { type: 'step'; id: string } | null;
 
 export interface ViewOptions {
   frames: boolean;
@@ -45,6 +48,11 @@ export interface AppState {
   scenario: Scenario;
   /** Scenario that produced `result` (for before/after comparison). */
   lastScenario?: Scenario;
+  /** 'single' = one start→goal motion, 'program' = multi-step robot program */
+  mode: Mode;
+  program: Program;
+  lastProgram?: string;
+  selectedStep: string | null;
   result: SimulationResult | null;
   previous: { scenario: Scenario; result: SimulationResult } | null;
   pinned: boolean;
@@ -114,7 +122,16 @@ export interface AppState {
   setPreviewCandidate: (id: string | null) => void;
   setHighlightEvent: (id: string | null) => void;
   loadScenario: (s: Scenario) => void;
+  setMode: (m: Mode) => void;
+  updateProgram: (fn: (p: Program) => Program, opts?: { immediate?: boolean }) => void;
+  updateStep: (id: string, patch: Partial<ProgramStep>) => void;
+  selectStep: (id: string | null) => void;
+  /** Set a step's target to the TCP pose at the current playback time ("teach-in"). */
+  teachStep: (id: string) => void;
 }
+
+/** Cache of planned program steps; cleared when it grows too large. */
+const stepCache: StepCache = new Map();
 
 let debounce: ReturnType<typeof setTimeout> | null = null;
 let obstacleCounter = 1;
@@ -130,6 +147,9 @@ const OBSTACLE_DEFAULTS: Record<ObstacleKind, Omit<Obstacle, 'id'>> = {
 
 export const useStore = create<AppState>((set, get) => ({
   scenario: defaultScenario(),
+  mode: 'program',
+  program: defaultProgram(),
+  selectedStep: null,
   result: null,
   previous: null,
   pinned: false,
@@ -170,13 +190,16 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   replan: () => {
-    const { scenario, result, previous, pinned, t, run } = get();
+    const { scenario, result, previous, pinned, t, run, mode, program } = get();
     set({ computing: true });
     // let the UI paint the "computing" state before the synchronous computation
     setTimeout(() => {
-      const res = simulate(scenario);
+      if (stepCache.size > 400) stepCache.clear();
+      const res = mode === 'program' ? simulateProgram(scenario, program, stepCache) : simulate(scenario);
       const prev = pinned && previous ? previous : result ? { scenario: get().lastScenario ?? scenario, result } : null;
       const explanation = prev ? explainChange(prev.scenario, prev.result, scenario, res) : [];
+      const progJson = mode + JSON.stringify(program);
+      if (mode === 'program' && get().lastProgram && get().lastProgram !== progJson && !pinned) explanation.unshift('Ablauf geändert: geänderte Schritte werden neu geplant, unveränderte Schritte stammen aus dem Cache.');
       const T = res.samples.length ? res.samples[res.samples.length - 1].t : 0;
       const keepRunning = run === 'playing';
       set({
@@ -191,6 +214,7 @@ export const useStore = create<AppState>((set, get) => ({
         stop: null,
         dilation: 1,
         lastScenario: scenario,
+        lastProgram: progJson,
       });
     }, 10);
   },
@@ -225,8 +249,10 @@ export const useStore = create<AppState>((set, get) => ({
     const T = r.samples[r.samples.length - 1].t;
     if (s.run === 'playing') {
       const t = s.t + dtWall * s.rate;
-      if (t >= T) set({ t: T, run: 'finished' });
-      else set({ t });
+      if (t >= T) {
+        if (s.mode === 'program' && s.program.loop && T > 0) set({ t: t - T });
+        else set({ t: T, run: 'finished' });
+      } else set({ t });
     } else if (s.run === 'stopping' && s.stop) {
       // category-1-like stop: path-preserving deceleration, time dilation ramps 1 -> 0
       const el = s.stop.elapsed + dtWall * s.rate;
@@ -299,6 +325,28 @@ export const useStore = create<AppState>((set, get) => ({
   setPreviewCandidate: (previewCandidate) => set({ previewCandidate }),
   setHighlightEvent: (highlightEvent) => set({ highlightEvent }),
   loadScenario: (s) => { set({ scenario: s, previous: null, pinned: false }); get().replan(); },
+  setMode: (mode) => { set({ mode, selection: null, previous: null, t: 0, run: 'idle', candidates: [] }); get().replan(); },
+  updateProgram: (fn, opts) => {
+    set((s) => ({ program: fn(s.program) }));
+    if (debounce) clearTimeout(debounce);
+    if (opts?.immediate) get().replan();
+    else debounce = setTimeout(() => get().replan(), 160);
+  },
+  updateStep: (id, patch) => get().updateProgram((p) => ({ ...p, steps: p.steps.map((st) => (st.id === id ? { ...st, ...patch } : st)) })),
+  selectStep: (id) => {
+    const r = get().result;
+    const seg = r?.segments?.find((x) => x.stepId === id);
+    const isMove = get().program.steps.find((x) => x.id === id)?.kind === 'move';
+    set({ selectedStep: id, selection: id && isMove ? { type: 'step', id } : null });
+    if (seg && get().run !== 'playing') get().setT(seg.t1);
+  },
+  teachStep: (id) => {
+    const st = stateAt(get().result, get().t);
+    if (!st) return;
+    const abc = toABC(st.sample.tcpR).map((v) => Math.round(v * RAD * 10) / 10) as Vec3;
+    const p = st.tcp.map((v) => Math.round(v * 1000) / 1000) as Vec3;
+    get().updateStep(id, { target: { p, abc } });
+  },
 }));
 
 /** Interpolated state at time t (for the 3D view / readouts). */

@@ -153,13 +153,11 @@ export function TimeChart(p: ChartProps) {
       g.strokeStyle = '#38bdf8'; g.setLineDash([3, 3]);
       g.beginPath(); g.moveTo(hx + 0.5, PAD.t); g.lineTo(hx + 0.5, h - PAD.b); g.stroke(); g.setLineDash([]);
       // values at hover
-      const n = p.x.length;
-      const dt = n > 1 ? (p.x[n - 1] - p.x[0]) / (n - 1) : 1;
       const lines: { c: string; t: string }[] = [];
       for (const s of p.series) {
         if (s.ghost) continue;
         const xs = s.x ?? p.x;
-        const i = s.x ? nearestIndex(xs, p.hover) : Math.max(0, Math.min(s.y.length - 1, Math.round((p.hover - p.x[0]) / dt)));
+        const i = Math.min(s.y.length - 1, nearestIndex(xs, p.hover));
         const v = s.y[i];
         if (v === undefined) continue;
         g.fillStyle = s.color; g.beginPath(); g.arc(hx, Y(v), 2.5, 0, Math.PI * 2); g.fill();

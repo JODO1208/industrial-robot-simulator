@@ -24,7 +24,7 @@ export function TopBar() {
       <div className="spacer" />
       {m && (
         <>
-          <div className="kpi"><span>Bewegungszeit</span><span>{m.duration.toFixed(2)} s</span></div>
+          <div className="kpi"><span>{result?.segments ? 'Zykluszeit' : 'Bewegungszeit'}</span><span>{m.duration.toFixed(2)} s</span></div>
           <div className="kpi"><span>max. Auslastung</span><span style={{ color: m.peakUtil > 1 ? 'var(--coll)' : m.peakUtil > 0.85 ? 'var(--warn)' : undefined }}>{(m.peakUtil * 100).toFixed(0)} %</span></div>
           <div className="kpi opt"><span>Energie (Modell)</span><span>{m.energy.toFixed(0)} J</span></div>
           <div className="kpi"><span>min. Abstand</span><span style={{ color: m.minClearance < 0 ? 'var(--coll)' : undefined }}>{isFinite(m.minClearance) ? `${(m.minClearance * 1000).toFixed(0)} mm` : '–'}</span></div>
