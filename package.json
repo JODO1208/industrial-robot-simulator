@@ -1,0 +1,48 @@
+{
+  "name": "industrial-robot-simulator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive industrial robot trajectory & dynamics simulator (6-axis, IK, RNEA dynamics, PID control, collision checking, multi-criteria trajectory comparison).",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b --noEmit"
+  },
+  "dependencies": {
+    "@react-three/drei": "^9.114.0",
+    "@react-three/fiber": "^8.17.10",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.169.0",
+    "zustand": "^4.5.5"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.169.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^5.6.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "keywords": [
+    "robotics",
+    "trajectory-planning",
+    "inverse-kinematics",
+    "robot-dynamics",
+    "rnea",
+    "rrt",
+    "pid",
+    "three.js",
+    "simulation",
+    "digital-twin"
+  ]
+}
