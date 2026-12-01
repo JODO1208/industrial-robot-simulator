@@ -145,11 +145,11 @@ Wesentliche Verfahren:
 - Doppel-S-Profil (Biagiotti & Melchiorri 2008), quintische Polynome
 - RRT-Connect (Kuffner & LaValle 2000), Shortcutting (Geraerts & Overmars 2007)
 - Rekursiver Newton-Euler (Craig; Siciliano et al.), dynamische Zeitskalierung (Hollerbach 1984)
-- Konvexe SDF + Golden-Section-Suche für exakte Kapsel-Abstände; Segment-Segment nach Ericson (2005)
+- Konvexe SDF + Golden-Section-Suche für exakte Kapsel-Abstände; Segment-Segment nach Ericson (2005); GJK für Greifer und Werkstück als exakte Quader
 
 ## Tests
 
-62 Unit-Tests (`npm test`) prüfen u. a.:
+68 Unit-Tests (`npm test`) prüfen u. a.:
 
 - Vorwärtskinematik gegen Handrechnung, Jacobi-Matrix gegen numerische Ableitung
 - IK-Rundlauf FK(IK(x)) = x, Fehlschlag außerhalb der Reichweite, Gelenkgrenzen

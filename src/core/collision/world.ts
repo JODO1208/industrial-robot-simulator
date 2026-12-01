@@ -1,7 +1,8 @@
-import { Vec3, add, mulMV, tApply, sub } from '../math/linalg';
-import { PayloadSpec, RobotModel, ToolSpec } from '../robot/model';
+import { Mat3, Vec3, add, mulMV, tApply, sub } from '../math/linalg';
+import { PayloadSpec, RobotModel, ToolSpec, gripperGeometry } from '../robot/model';
 import { FKResult, forwardKinematics } from '../robot/kinematics';
-import { Primitive, capsulePrimitiveDistance, segmentSegment } from './geometry';
+import { Primitive, capsulePrimitiveDistance, closestOn, sdf, segmentSegment } from './geometry';
+import { Support, gjkDistance, supportCapsule, supportOBB, supportVCylinder, supportYawBox } from './gjk';
 
 export type ObstacleKind = 'box' | 'pillar' | 'machine' | 'workpiece' | 'zone' | 'table';
 
@@ -92,27 +93,71 @@ export interface RobotCapsule {
   r: number;
 }
 
-export function robotCapsules(model: RobotModel, tool: ToolSpec, payload: PayloadSpec, fk: FKResult): RobotCapsule[] {
+export function robotCapsules(model: RobotModel, tool: ToolSpec, _payload: PayloadSpec, fk: FKResult): RobotCapsule[] {
   const caps: RobotCapsule[] = [];
   for (const c of model.baseCapsules) caps.push({ part: 'Sockel', link: -1, a: c.a, b: c.b, r: c.r });
   model.joints.forEach((j, i) => {
     for (const c of j.capsules)
       caps.push({ part: `Glied ${i + 1}`, link: i, a: tApply(fk.frames[i], c.a), b: tApply(fk.frames[i], c.b), r: c.r });
   });
-  // tool: from flange to TCP (slightly shortened so the tip does not count as touching its own target)
-  const f = fk.frames[5];
-  if (tool.length > 0.01)
-    caps.push({ part: 'Werkzeug', link: 6, a: tApply(f, [0.0, 0, 0]), b: tApply(f, [tool.length - 0.01, 0, 0]), r: tool.radius });
-  if (payload.mass > 0) {
-    const tcp = fk.tcp;
-    const hz = payload.size[2] / 2;
-    const r = Math.max(payload.size[0], payload.size[1]) / 2;
-    const segHalf = Math.max(hz - r, 0);
-    const c = add(mulMV(tcp.R, payload.com), tcp.p);
-    const ax = mulMV(tcp.R, [0, 0, 1]);
-    caps.push({ part: 'Werkstück (Nutzlast)', link: 7, a: sub(c, [ax[0] * segHalf, ax[1] * segHalf, ax[2] * segHalf]), b: add(c, [ax[0] * segHalf, ax[1] * segHalf, ax[2] * segHalf]), r: Math.min(r, hz + r) });
+  // tool adapter (cylinder) as capsule; gripper body/jaws and workpiece are boxes (robotBoxes)
+  if (tool.length > 0.01) {
+    const g = gripperGeometry(tool);
+    caps.push({ part: 'Werkzeug (Adapter)', link: 6, a: tApply(fk.frames[5], [0, 0, 0]), b: tApply(fk.frames[5], [g.adapterLen, 0, 0]), r: tool.radius });
   }
   return caps;
+}
+
+/** Box-shaped robot parts, modelled exactly (oriented boxes, distances via GJK). */
+export interface RobotBox {
+  part: string;
+  link: number; // 6 gripper, 7 workpiece
+  c: Vec3; // centre (world)
+  R: Mat3; // orientation (columns = box axes)
+  h: Vec3; // half extents
+}
+
+export function robotBoxes(tool: ToolSpec, payload: PayloadSpec, fk: FKResult): RobotBox[] {
+  const out: RobotBox[] = [];
+  const F = fk.frames[5];
+  if (tool.length > 0.01) {
+    const g = gripperGeometry(tool);
+    for (const [part, b] of [['Greifer', g.body], ['Greiferbacken', g.fingerEnvelope]] as const)
+      out.push({ part, link: 6, c: tApply(F, b.c), R: F.R, h: [b.s[0] / 2, b.s[1] / 2, b.s[2] / 2] });
+  }
+  if (payload.mass > 0) {
+    out.push({ part: 'Werkstück (Nutzlast)', link: 7, c: add(mulMV(fk.tcp.R, payload.com), fk.tcp.p), R: fk.tcp.R, h: [payload.size[0] / 2, payload.size[1] / 2, payload.size[2] / 2] });
+  }
+  return out;
+}
+
+const boxCorners = (b: RobotBox): Vec3[] => {
+  const out: Vec3[] = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1])
+    out.push(add(b.c, mulMV(b.R, [sx * b.h[0], sy * b.h[1], sz * b.h[2]])));
+  return out;
+};
+
+/** Surface sample points of a box (corners, edge midpoints, face grid) – for penetration depth. */
+const boxSurfacePoints = (b: RobotBox, n = 3): Vec3[] => {
+  const out: Vec3[] = [];
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) for (let k = 0; k <= n; k++) {
+    if (!(i === 0 || i === n || j === 0 || j === n || k === 0 || k === n)) continue;
+    out.push(add(b.c, mulMV(b.R, [(-1 + (2 * i) / n) * b.h[0], (-1 + (2 * j) / n) * b.h[1], (-1 + (2 * k) / n) * b.h[2]])));
+  }
+  return out;
+};
+
+const primSupport = (pr: Primitive): Support =>
+  pr.type === 'box' ? supportYawBox(pr.center, pr.yaw, pr.half) : supportVCylinder(pr.center, pr.radius, pr.halfHeight);
+
+/** Signed distance box ↔ convex primitive: GJK when separated, sampled penetration depth otherwise. */
+export function boxPrimitiveDistance(b: RobotBox, pr: Primitive, stopAbove = Infinity): { distance: number; pRobot: Vec3; pOther: Vec3 } {
+  const g = gjkDistance(supportOBB(b.c, b.R, b.h), primSupport(pr), sub(pr.center, b.c), stopAbove);
+  if (!g.intersect && g.distance > 1e-9) return { distance: g.distance, pRobot: g.pa, pOther: g.pb };
+  let best = Infinity, bp: Vec3 = b.c;
+  for (const p of boxSurfacePoints(b)) { const d = sdf(pr, p); if (d < best) { best = d; bp = p; } }
+  return { distance: Math.min(best, -1e-3), pRobot: bp, pOther: closestOn(pr, bp) };
 }
 
 export interface ContactInfo {
@@ -135,6 +180,7 @@ export interface CollisionReport {
 const SELF_PAIRS: [number, number][] = [
   [6, -1], [7, -1], [6, 0], [7, 0], [6, 1], [7, 1], [3, -1], [3, 0], [4, 0], [4, -1],
 ];
+const capSupport = (c: { a: Vec3; b: Vec3; r: number }) => supportCapsule(c.a, c.b, c.r);
 
 export interface CollisionOptions {
   floor: boolean;
@@ -185,13 +231,48 @@ export function checkConfiguration(
       if (opts.stopBelow !== undefined && p[2] - cap.r < opts.stopBelow) return finish();
     }
   }
+  // box-shaped parts (gripper, workpiece) – exact oriented boxes
+  const boxes = robotBoxes(tool, payload, fk);
+  for (const b of boxes) {
+    const br = Math.hypot(...b.h);
+    for (const w of world) {
+      const pc = w.prim.center;
+      const pr = w.prim.type === 'box' ? Math.hypot(...w.prim.half) : Math.hypot(w.prim.radius, w.prim.halfHeight);
+      const lb = Math.hypot(b.c[0] - pc[0], b.c[1] - pc[1], b.c[2] - pc[2]) - br - pr;
+      if (!needExact(lb)) continue;
+      if (opts.stopBelow !== undefined && lb >= opts.stopBelow && closest) continue;
+      // only the exact value below this threshold matters (closest pair / report margin / boolean query)
+      const thr = opts.stopBelow !== undefined ? opts.stopBelow : closest ? Math.max((closest as ContactInfo).distance, opts.reportMargin) : Infinity;
+      const d = boxPrimitiveDistance(b, w.prim, thr);
+      consider({ part: b.part, target: w.label, kind: w.isZone ? 'zone' : 'obstacle', obstacleId: w.obstacleId, distance: d.distance, pRobot: d.pRobot, pOther: d.pOther });
+      if (opts.stopBelow !== undefined && d.distance < opts.stopBelow) return finish();
+    }
+    if (opts.floor) {
+      const low = boxCorners(b).reduce((m, p) => (p[2] < m[2] ? p : m));
+      consider({ part: b.part, target: 'Boden', kind: 'floor', distance: low[2], pRobot: low, pOther: [low[0], low[1], 0] });
+      if (opts.stopBelow !== undefined && low[2] < opts.stopBelow) return finish();
+    }
+  }
   if (opts.selfCollision) {
-    const byLink = (l: number) => caps.filter((c) => c.link === l);
+    type Part = { part: string; cap?: RobotCapsule; s: Support; c: Vec3; r: number };
+    const partsOf = (l: number): Part[] => [
+      ...caps.filter((c) => c.link === l).map((c) => ({ part: c.part, cap: c, s: capSupport(c), c: c.a, r: c.r + Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1], c.b[2] - c.a[2]) })),
+      ...boxes.filter((b) => b.link === l).map((b) => ({ part: b.part, s: supportOBB(b.c, b.R, b.h), c: b.c, r: Math.hypot(...b.h) })),
+    ];
     for (const [la, lb] of SELF_PAIRS) {
-      for (const ca of byLink(la))
-        for (const cb of byLink(lb)) {
-          const s = segmentSegment(ca.a, ca.b, cb.a, cb.b);
-          consider({ part: ca.part, target: cb.part, kind: 'self', distance: s.d - ca.r - cb.r, pRobot: s.c1, pOther: s.c2 });
+      for (const ca of partsOf(la))
+        for (const cb of partsOf(lb)) {
+          if (ca.cap && cb.cap) {
+            // capsule–capsule: exact closed form (fast)
+            const sg = segmentSegment(ca.cap.a, ca.cap.b, cb.cap.a, cb.cap.b);
+            consider({ part: ca.part, target: cb.part, kind: 'self', distance: sg.d - ca.cap.r - cb.cap.r, pRobot: sg.c1, pOther: sg.c2 });
+            continue;
+          }
+          const lbd = Math.hypot(ca.c[0] - cb.c[0], ca.c[1] - cb.c[1], ca.c[2] - cb.c[2]) - ca.r - cb.r;
+          if (!needExact(lbd)) continue;
+          const thr = opts.stopBelow !== undefined ? opts.stopBelow : closest ? Math.max((closest as ContactInfo).distance, opts.reportMargin) : Infinity;
+          const g = gjkDistance(ca.s, cb.s, sub(cb.c, ca.c), thr);
+          consider({ part: ca.part, target: cb.part, kind: 'self', distance: g.intersect ? -1e-3 : g.distance, pRobot: g.pa, pOther: g.pb });
         }
     }
   }

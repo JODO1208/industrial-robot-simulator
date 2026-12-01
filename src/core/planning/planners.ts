@@ -169,7 +169,7 @@ const jdist = (a: number[], b: number[]) => Math.sqrt(a.reduce((s, v, k) => s + 
 
 /**
  * RRT-Connect (Kuffner & LaValle, 2000) in joint space with
- *  - edge validation by dense interpolation (max 0.03 rad per check)
+ *  - edge validation by dense interpolation (max 0.02 rad per check)
  *  - random shortcutting (Geraerts & Overmars, 2007)
  *  - smoothing with a C2 cubic spline (centripetal knots), re-validated and locally refined
  * The seeded PRNG makes the result reproducible for identical inputs.
@@ -180,7 +180,7 @@ export function planRRT(req: PlanRequest): GeometricPath {
   const free = (q: number[]) => isConfigFree(model, tool, payload, q, world, planningMargin, collision);
   const edgeFree = (a: number[], b: number[]) => {
     const d = Math.max(...a.map((v, k) => Math.abs(v - b[k])));
-    const n = Math.max(1, Math.ceil(d / 0.03));
+    const n = Math.max(1, Math.ceil(d / 0.02));
     for (let i = 1; i <= n; i++) if (!free(a.map((v, k) => v + ((b[k] - v) * i) / n))) return false;
     return true;
   };
