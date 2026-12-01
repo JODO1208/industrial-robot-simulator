@@ -122,19 +122,19 @@ export function createDefaultRobot(): RobotModel {
     joints: [
       j('J1', 'z', [0, 0, 0], [-170, 170], 156, 300, 2000, 900, 2.0, 8, 12,
         { mass: 40, com: [0.05, 0, 0.3], inertia: cylinderInertia(40, 0.2, 0.5, 'z') },
-        [{ a: [0, 0, 0.15], b: [0.1, 0, 0.42], r: 0.19 }]),
+        [{ a: [0, 0, 0.15], b: [0.1, 0, 0.42], r: 0.24 }]),
       j('J2', 'y', [0.15, 0, 0.45], [-80, 140], 156, 300, 2000, 1100, 2.0, 8, 12,
         { mass: 25, com: [0, 0, 0.35], inertia: cylinderInertia(25, 0.08, 0.7, 'z') },
         [{ a: [0, 0, 0], b: [0, 0, 0.7], r: 0.11 }]),
       j('J3', 'y', [0, 0, 0.7], [-160, 75], 156, 300, 2000, 500, 0.9, 4, 8,
         { mass: 18, com: [0.05, 0, 0.09], inertia: boxInertia(18, [0.35, 0.22, 0.25]) },
-        [{ a: [-0.14, 0, 0.115], b: [0.2, 0, 0.115], r: 0.12 }]),
+        [{ a: [-0.14, 0, 0.115], b: [0.2, 0, 0.115], r: 0.155 }]),
       j('J4', 'x', [0, 0, 0.115], [-185, 185], 330, 600, 4000, 120, 0.12, 0.8, 2,
         { mass: 10, com: [0.38, 0, 0], inertia: cylinderInertia(10, 0.06, 0.6, 'x') },
         [{ a: [0.2, 0, 0], b: [0.66, 0, 0], r: 0.075 }]),
       j('J5', 'y', [0.72, 0, 0], [-125, 125], 330, 600, 4000, 120, 0.12, 0.8, 2,
         { mass: 3, com: [0.03, 0, 0], inertia: diagInertia(0.008, 0.01, 0.01) },
-        [{ a: [-0.02, 0, 0], b: [0.06, 0, 0], r: 0.065 }]),
+        [{ a: [-0.03, 0, 0], b: [0.07, 0, 0], r: 0.08 }]),
       j('J6', 'x', [0.09, 0, 0], [-350, 350], 615, 900, 6000, 60, 0.04, 0.3, 1,
         { mass: 0.5, com: [-0.01, 0, 0], inertia: diagInertia(0.0006, 0.0004, 0.0004) },
         []),
@@ -198,3 +198,26 @@ export function combineBodies(bodies: LinkInertia[]): LinkInertia {
 }
 
 export const HOME_Q = [0, 20 * DEG, 30 * DEG, 0, 40 * DEG, 0];
+
+/** Axis-aligned box in a link frame (centre, full size). */
+export interface LocalBox { c: Vec3; s: Vec3 }
+
+/**
+ * Gripper geometry in the flange (J6) frame. Used by BOTH the renderer and the collision
+ * model so that what is drawn is exactly what is checked.
+ *  - adapter: cylinder along x (collision: capsule with tool.radius)
+ *  - body: gripper housing (collision: oriented box)
+ *  - fingers: two jaws (collision: one box enclosing both jaws, tip shortened by 5 mm)
+ */
+export function gripperGeometry(tool: ToolSpec) {
+  const L = tool.length;
+  const adapterLen = L * 0.45;
+  const body: LocalBox = { c: [L * 0.55, 0, 0], s: [L * 0.2, 0.13, 0.07] };
+  const fingers: LocalBox[] = [
+    { c: [L * 0.825, 0.04, 0], s: [L * 0.35, 0.016, 0.035] },
+    { c: [L * 0.825, -0.04, 0], s: [L * 0.35, 0.016, 0.035] },
+  ];
+  const tipShort = Math.min(0.005, L * 0.05);
+  const fingerEnvelope: LocalBox = { c: [L * 0.825 - tipShort / 2, 0, 0], s: [L * 0.35 - tipShort, 0.096, 0.035] };
+  return { adapterLen, adapterRadius: 0.04, body, fingers, fingerEnvelope };
+}

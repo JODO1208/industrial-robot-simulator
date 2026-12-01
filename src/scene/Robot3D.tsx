@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { RobotModel, ToolSpec, PayloadSpec, Capsule, Axis } from '../core/robot/model';
+import { RobotModel, ToolSpec, PayloadSpec, Capsule, Axis, LocalBox, gripperGeometry } from '../core/robot/model';
 import { Vec3 } from '../core/math/linalg';
 
 /**
@@ -99,6 +99,7 @@ export function Robot3D(p: RobotVisualProps) {
 
   const J = p.model.joints;
   const L = p.tool.length;
+  const grip = gripperGeometry(p.tool);
   const extras = (i: number) => (
     <>
       {p.showAxes && <JointAxisLine axis={J[i].axis} color={JOINT_COLORS[i]} />}
@@ -120,7 +121,7 @@ export function Robot3D(p: RobotVisualProps) {
         {ring(0, 'z', 0.22, 0.06, [0, 0, 0.165])}
         {box([0.36, 0.3, 0.24], [0.04, 0, 0.31], mats.body)}
         {cyl('y', 0.15, 0.34, [0.15, 0, 0.45], mats.body)}
-        {cyl('z', 0.06, 0.16, [-0.12, 0.1, 0.33], mats.dark)}
+        {cyl('z', 0.06, 0.16, [-0.08, 0.08, 0.33], mats.dark)}
 
         <group ref={(g) => (jointRefs.current[1] = g)} position={J[1].offset}>
           {extras(1)}
@@ -152,13 +153,18 @@ export function Robot3D(p: RobotVisualProps) {
                   {/* tool: adapter, gripper body, fingers */}
                   {L > 0.01 && (
                     <>
-                      {cyl('x', 0.04, L * 0.45, [L * 0.225, 0, 0], mats.tool)}
-                      {box([L * 0.2, 0.13, 0.07], [L * 0.55, 0, 0], mats.tool)}
-                      {box([L * 0.35, 0.016, 0.035], [L * 0.825, 0.04, 0], mats.metal)}
-                      {box([L * 0.35, 0.016, 0.035], [L * 0.825, -0.04, 0], mats.metal)}
+                      {cyl('x', grip.adapterRadius, grip.adapterLen, [grip.adapterLen / 2, 0, 0], mats.tool)}
+                      {box(grip.body.s, grip.body.c, mats.tool)}
+                      {grip.fingers.map((f, k) => <group key={k}>{box(f.s, f.c, mats.metal)}</group>)}
                     </>
                   )}
-                  {p.showCapsules && L > 0.01 && <CapsuleViz c={{ a: [0, 0, 0], b: [L - 0.01, 0, 0], r: p.tool.radius }} />}
+                  {p.showCapsules && L > 0.01 && (
+                    <>
+                      <CapsuleViz c={{ a: [0, 0, 0], b: [grip.adapterLen, 0, 0], r: p.tool.radius }} />
+                      <BoxViz b={grip.body} />
+                      <BoxViz b={grip.fingerEnvelope} />
+                    </>
+                  )}
                   {/* TCP frame */}
                   <group position={[L, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
                     {p.payload.mass > 0 && (
@@ -167,6 +173,7 @@ export function Robot3D(p: RobotVisualProps) {
                       </mesh>
                     )}
                     {p.showFrames && !p.ghost && <axesHelper args={[0.1]} />}
+                    {p.showCapsules && p.payload.mass > 0 && <BoxViz b={{ c: p.payload.com, s: p.payload.size }} color="#f472b6" />}
                   </group>
                 </group>
               </group>
@@ -204,6 +211,15 @@ export function CapsuleViz({ c, color = '#22d3ee' }: { c: Capsule; color?: strin
     <mesh position={pos} quaternion={quat}>
       <capsuleGeometry args={[c.r, len, 6, 16]} />
       <meshBasicMaterial color={color} wireframe transparent opacity={0.35} />
+    </mesh>
+  );
+}
+
+export function BoxViz({ b, color = '#22d3ee' }: { b: LocalBox; color?: string }) {
+  return (
+    <mesh position={b.c}>
+      <boxGeometry args={b.s} />
+      <meshBasicMaterial color={color} wireframe transparent opacity={0.45} />
     </mesh>
   );
 }

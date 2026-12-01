@@ -144,7 +144,8 @@ q̇ᵀ(τ − g) = d/dt(½ q̇ᵀ M q̇), exakter Hebelarm einer Zusatzmasse, ex
 
 Quelltext: `src/core/collision/geometry.ts`, `src/core/collision/world.ts`
 
-- Roboterglieder, Werkzeug und Werkstück als **Kapseln** (Strecke + Radius)
+- Roboterglieder und Werkzeugadapter als **Kapseln** (Strecke + Radius), so bemessen, dass sie die dargestellte Geometrie umschließen
+- **Greiferkörper, Greiferbacken und Werkstück als exakte orientierte Quader** – Abstand zu Hindernissen und (Selbst-)Kollisionspartnern mit dem **GJK-Algorithmus** (Gilbert, Johnson & Keerthi 1988); bei Durchdringung wird die Tiefe über Oberflächen-Stichproben geschätzt. Die Geometrie stammt aus derselben Funktion wie die 3D-Darstellung (`gripperGeometry`), d. h. es wird genau das geprüft, was gezeichnet wird. Frühere Versionen nährten das Werkstück durch eine Kugel, deren Radius die Ecken nicht abdeckte – Ecken konnten dadurch unerkannt in Wände ragen.
 - Hindernisse als **orientierte Quader** (Drehung um Z) und **senkrechte Zylinder**; die Werkzeugmaschine besteht aus sechs Quadern (Bett, Rückwand, Seitenwände, Dach, Frontblende) mit Beladeöffnung
 - **Exakter Abstand** Kapsel–Primitive: Die vorzeichenbehaftete Distanzfunktion (SDF) einer konvexen Menge ist konvex; entlang der Kapselachse wird ihr Minimum per Golden-Section-Suche bestimmt. Abstand = min SDF − Radius (negativ = Eindringtiefe)
 - Broad-Phase über Hüllkugeln; frühe Beendigung bei Ja/Nein-Abfragen (Planer)
@@ -153,7 +154,7 @@ Quelltext: `src/core/collision/geometry.ts`, `src/core/collision/world.ts`
 
 Grenzen: Geometrie stark vereinfacht; Prüfung an diskreten Zeitpunkten (Standard 10 ms) –
 sehr kurze Durchdringungen zwischen Abtastpunkten können unentdeckt bleiben; der RRT prüft
-Kanten in 0,03-rad-Schritten mit Sicherheitsabstand.
+Kanten in 0,02-rad-Schritten mit Sicherheitsabstand.
 
 ## 7. Regelungsmodell
 
@@ -226,6 +227,7 @@ Siehe [SAFETY.md](SAFETY.md).
 - Buss, S. R. (2004): *Introduction to Inverse Kinematics with Jacobian Transpose, Pseudoinverse and Damped Least Squares Methods.* UC San Diego.
 - Craig, J. J.: *Introduction to Robotics: Mechanics and Control.* Pearson.
 - Ericson, C. (2005): *Real-Time Collision Detection.* Morgan Kaufmann.
+- Gilbert, E. G.; Johnson, D. W.; Keerthi, S. S. (1988): A fast procedure for computing the distance between complex objects in three-dimensional space. *IEEE J. Robotics and Automation* 4(2).
 - Geraerts, R.; Overmars, M. H. (2007): Creating high-quality paths for motion planning. *IJRR* 26(8).
 - Hollerbach, J. M. (1984): Dynamic scaling of manipulator trajectories. *J. Dyn. Sys., Meas., Control* 106(1).
 - Kuffner, J. J.; LaValle, S. M. (2000): RRT-Connect: An efficient approach to single-query path planning. *ICRA*.
