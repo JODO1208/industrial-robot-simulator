@@ -2,118 +2,120 @@
 
 # RoboSim
 
-**Ein Industrieroboter in deinem Browser. Er plant seine Wege selbst und zeigt dir, was dabei in jedem Gelenk passiert.**
+**An industrial robot in your browser. It plans its own paths and shows what happens in every joint.**
 
 [![CI](https://github.com/JODO1208/industrial-robot-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/JODO1208/industrial-robot-simulator/actions/workflows/ci.yml)
 [![Pages](https://github.com/JODO1208/industrial-robot-simulator/actions/workflows/pages.yml/badge.svg)](https://jodo1208.github.io/industrial-robot-simulator/)
-[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-### [▶ Jetzt im Browser starten](https://jodo1208.github.io/industrial-robot-simulator/)
+### [▶ Launch in your browser](https://jodo1208.github.io/industrial-robot-simulator/)
 
-[Funktionen](#funktionen) · [Schnellstart](#schnellstart) · [Architektur](#technologie--architektur) · [Grundlagen](#wissenschaftliche-grundlagen) · [Grenzen](#grenzen-des-modells-auszug)
+<sub>The user interface is in German.</sub>
+
+[Features](#features) · [Quick start](#quick-start) · [Architecture](#technology-and-architecture) · [Scientific background](#scientific-background) · [Limitations](#model-limitations-summary)
 
 </div>
 
-<a href="https://jodo1208.github.io/industrial-robot-simulator/"><img src="docs/images/robo-zyklus.webp" width="100%" alt="Aufnahme aus RoboSim: Der Roboter holt ein Werkstück vom Tisch, fährt zur Öffnung der Werkzeugmaschine und legt es ein"></a>
+<a href="https://jodo1208.github.io/industrial-robot-simulator/"><img src="docs/images/robo-zyklus.webp" width="100%" alt="Recording from RoboSim: the robot picks up a workpiece from the table, moves to the opening of the machine tool and places it inside"></a>
 
-An der Uni habe ich ein Dynamikmodell an einen ABB-Roboter angepasst. RoboSim ist mein eigener Simulator: Ein 6-Achs-Roboter belädt eine Werkzeugmaschine, und du bestimmst, wie. Stell ihm eine Säule in den Weg, häng mehr Gewicht an den Greifer oder drück den NOT-HALT. Er plant neu, und du siehst sofort, was sich dadurch ändert.
+At university, I adapted a dynamics model to an ABB robot. RoboSim is my own simulator: a six-axis robot loads a machine tool, and you decide how. Place a pillar in its way, add weight to the gripper or press the emergency stop. The robot replans, and you can see immediately what has changed.
 
 <table>
   <tr>
-    <td width="56%"><img src="docs/images/robo-momente.webp" width="100%" alt="Aufnahme aus RoboSim: Während der Bewegung laufen Gelenkmomente und Motorauslastung in Diagrammen mit"></td>
+    <td width="56%"><img src="docs/images/robo-momente.webp" width="100%" alt="Recording from RoboSim: joint torques and motor load are plotted in charts while the robot moves"></td>
     <td valign="top">
-      <h3>Bewegung und Belastung in einem Bild</h3>
-      Während der Arm fährt, laufen die Momente aller sechs Gelenke mit. Grenzwerte und Warnungen erscheinen in der 3D-Ansicht und im Diagramm.
-      <h3>Alles gerechnet</h3>
-      Inverse Kinematik, Bahnsuche mit RRT-Connect, Newton-Euler-Dynamik und PID-Regelung laufen als eigene, getestete Module im Browser. Ein Server ist nicht nötig.
+      <h3>Motion and load at a glance</h3>
+      While the arm is moving, the torques of all six joints are plotted alongside. Limits and warnings appear in the 3D view and in the charts.
+      <h3>Everything is calculated</h3>
+      Inverse kinematics, path search with RRT-Connect, Newton-Euler dynamics and PID control run in the browser as separate, tested modules. No server is required.
     </td>
   </tr>
 </table>
 
-| Das kannst du ausprobieren | Das passiert |
+| What you can try | What happens |
 |---|---|
-| Hindernis in den Weg schieben | Der Roboter sucht eine neue Bahn, die alte bleibt zum Vergleich sichtbar |
-| Nutzlast erhöhen | Momente steigen, bei Überlast fährt er auf Wunsch langsamer |
-| Reglerwerte verstellen | Die Sprungantwort zeigt Überschwingen und Einschwingzeit |
-| Maus über die Bahn halten | Ein transparenter Vorschau-Roboter zeigt den Zustand an dieser Stelle |
+| Move an obstacle into the path | The robot searches for a new path, and the previous one remains visible for comparison |
+| Increase the payload | Torques rise, and the robot can slow down on request if a joint is overloaded |
+| Adjust the controller gains | The step response shows overshoot and settling time |
+| Hover over the path | A transparent preview robot shows the state at that point |
 
-> **Wichtig:** RoboSim ist ein **Simulations- und Lehrdemonstrator**. Es ist
-> keine Robotersteuerung, keine zertifizierte Sicherheitssoftware und kein Ersatz für eine
-> Risikobeurteilung, eine Sicherheitssteuerung oder validierte Schutzmaßnahmen. Alle
-> Roboterparameter sind **Beispielwerte** eines fiktiven Roboters, keine Herstellerdaten.
-> Ergebnisse sind Modellrechnungen, keine Messwerte. Siehe [docs/SAFETY.md](docs/SAFETY.md).
+> **Important:** RoboSim is a **simulation and teaching demonstrator**. It is not a robot
+> controller, not certified safety software and not a substitute for a risk assessment, a safety
+> controller or validated protective measures. All robot parameters are **example values** of a
+> fictional robot, not manufacturer data. Results are model calculations, not measurements.
+> See [docs/SAFETY.md](docs/SAFETY.md) (in German).
 
-## Funktionen
+## Features
 
-Klick auf einen Bereich, um die Details zu sehen.
+Click a section to see the details.
 
 <details>
-<summary><b>Roboter &amp; Szene</b></summary>
+<summary><b>Robot &amp; scene</b></summary>
 
-- 6-Achs-Knickarmroboter mit Zentralhand, prozedural modelliert; Darstellung folgt exakt dem kinematischen Modell
-- Frei drehbare/zoombare Kamera, Ansichtsvorgaben, Kamera-Nachführung am TCP
-- Ein-/ausblendbar: Gelenkachsen, Koordinatensysteme, TCP, Kollisionsmodell (Kapseln), Arbeitsraum
-- Interaktive Umgebung: Boxen, Säulen, Werkstücke, Tische, Werkzeugmaschine, Schutzbereiche – hinzufügen, verschieben, drehen, skalieren, deaktivieren, entfernen (3D-Gizmo oder Zahleneingabe)
+- Six-axis articulated robot with a spherical wrist, modeled procedurally; the visualization follows the kinematic model exactly
+- Camera with free rotation and zoom, preset views and tracking of the TCP
+- Can be shown or hidden: joint axes, coordinate frames, TCP, collision model (capsules), workspace
+- Interactive environment: boxes, pillars, workpieces, tables, machine tool and safety zones can be added, moved, rotated, scaled, disabled and removed (3D gizmo or numeric input)
 
 </details>
 
 <details>
-<summary><b>Ablauf-Editor (Roboterprogramm)</b></summary>
+<summary><b>Program editor (robot program)</b></summary>
 
-- Mehrschrittige Programme wie an einer echten Beladezelle: Bewegungsschritte (PTP, LIN, SPLINE, RRT), **Greifen**, **Ablegen**, **Warten**
-- Pro Schritt: Zielpose (Eingabe, Gizmo, Klick in die Szene oder **Teach** = aktuelle TCP-Pose übernehmen), Geschwindigkeit, Profil, Zwischenpunkte, Annäherungsbewegung
-- Schritte einfügen, umsortieren, deaktivieren, löschen; Zyklus wiederholen; Start mit Werkstück
-- Jeder Schritt startet exakt in der Gelenkstellung, in der der vorige endet; das Werkstück ist nur zwischen Greifen und Ablegen Teil des Dynamikmodells und wird davor/danach an Greif- bzw. Ablageposition dargestellt
-- Zykluszeit, Dauer und Status je Schritt, Schrittgrenzen in der Timeline; unveränderte Schritte werden aus einem Cache übernommen
-- Beispielablauf: Werkstück vom Tisch greifen, um die Maschine herum zur Öffnung fahren, einlegen, zurück in die Grundstellung, Bearbeitung abwarten
-
-</details>
-
-<details>
-<summary><b>Planung (Einzelbewegung)</b></summary>
-
-- Start-/Zielpose per XYZ+ABC-Eingabe, 3D-Gizmo (verschieben/drehen) oder Klick in die Szene
-- **PTP** (synchron im Gelenkraum), **LIN** (lineare TCP-Bahn), **SPLINE** (C2-Spline durch Zwischenpunkte), **RRT-Connect** (hindernisvermeidend, mit Shortcutting)
-- Zeitprofile: ruckbegrenzte **S-Kurve** (7 Phasen), **Trapez**, **Polynom 5. Ordnung**
-- Grenzen: Override für Geschwindigkeit/Beschleunigung/Ruck, TCP-Bahngeschwindigkeit, vorgebbare Bewegungszeit
-- Optional **momentenbasierte Zeitskalierung** (Hollerbach 1984): langsamer fahren, bis alle Gelenkmomente zulässig sind
-- Animation des Planungsvorgangs (RRT-Suchbaum wächst, Bahn baut sich auf)
+- Multi-step programs as in a real loading cell: motion steps (PTP, LIN, SPLINE, RRT), **pick**, **place**, **wait**
+- Per step: target pose (numeric input, gizmo, click in the scene or **Teach** to adopt the current TCP pose), speed, profile, via points, approach motion
+- Insert, reorder, disable and delete steps; repeat the cycle; start with a workpiece in the gripper
+- Each step starts in exactly the joint configuration in which the previous one ends; the workpiece is part of the dynamics model only between pick and place, and is shown at its pick or place position before and after
+- Cycle time, duration and status per step, step boundaries in the timeline; unchanged steps are reused from a cache
+- Example program: pick up the workpiece from the table, move around the machine to its opening, insert the workpiece, return to the home position, wait for machining to finish
 
 </details>
 
 <details>
-<summary><b>Dynamik &amp; Belastung</b></summary>
+<summary><b>Planning (single motion)</b></summary>
 
-- Inverse Dynamik mit rekursivem Newton-Euler-Verfahren inkl. Werkzeug + Nutzlast (Masse, Schwerpunkt, Trägheit), Rotorträgheit, Reibung, externer TCP-Kraft
-- Momentenverläufe J1–J6, Spitzen-/Mittel-/RMS-Werte, Motorauslastung mit Grenz- und Warnlinien, Überlastbereiche, Belastungs-Heatmap
-- Gelenkringe im 3D-Modell nach Auslastung eingefärbt
-
-</details>
-
-<details>
-<summary><b>Analyse &amp; Interaktion</b></summary>
-
-- Timeline: Start, Pause, Weiter, Stopp, Reset, Geschwindigkeit, Einzelschritt vor/zurück, Scrubbing
-- **Prognose-Tooltip**: Mauszeiger über Bahn, Timeline oder Diagramm → vollständiger Zustand (TCP, J1–J6, q̇, q̈, Momente, Auslastung, kritische Achsen) plus transparenter Vorschau-Roboter
-- Änderungen (auch während der Wiedergabe) lösen Neuplanung aus; die vorherige Trajektorie bleibt als Vergleich sichtbar; **„Warum hat sich die Bewegung geändert?“** erklärt Ursache und Wirkung
-- **Regelungstechnik**: PID-Gelenkregelkreis mit Anti-Windup, D-Filter, Aktordynamik, Sättigung; Sprungantwort (Überschwingen, Anstiegs-/Einschwingzeit, stationäre Abweichung, Störantwort) und Trajektorienfolge mit/ohne Momentenvorsteuerung. Streckenparameter (Trägheit, Haltemoment) kommen aus dem Robotermodell in der aktuellen Pose.
-- **Vergleich & Optimierung**: Kandidaten aus Planern × Profilen × Override, gewichtete Mehrzielbewertung (Zeit, Energie, Belastung, Beschleunigung, Ruck, Sicherheit), Pareto-Markierung, Übernahme per Klick
+- Start and target pose via XYZ+ABC input, 3D gizmo (move/rotate) or click in the scene
+- **PTP** (synchronized in joint space), **LIN** (linear TCP path), **SPLINE** (C2 spline through via points), **RRT-Connect** (obstacle avoidance with shortcutting)
+- Time profiles: jerk-limited **S-curve** (7 phases), **trapezoidal**, **fifth-order polynomial**
+- Limits: override for velocity/acceleration/jerk, TCP path velocity, user-defined motion time
+- Optional **torque-based time scaling** (Hollerbach 1984): slows the motion down until all joint torques are within their limits
+- Animation of the planning process (the RRT search tree grows, the path builds up)
 
 </details>
 
 <details>
-<summary><b>Sicherheitskonzept (Simulation)</b></summary>
+<summary><b>Dynamics &amp; load</b></summary>
 
-- Zustände: Normalbetrieb · Warnung · Kritisch · Kollision · Ungültige Trajektorie · Simulationsstopp
-- Kollision/Abstand (Hindernisse, Schutzbereiche, Boden, vereinfachte Selbstkollision), Arbeitsraum-, Gelenk-, Geschwindigkeits-, Momenten- und Lastgrenzen, Singularitätsnähe, reduzierte Geschwindigkeit (250 mm/s)
-- Problemstellen werden direkt in 3D markiert (Kontaktpunkte, Verbindungslinie, eingefärbte Hindernisse); Klick auf ein Ereignis springt zum Zeitpunkt und fokussiert die Kamera
-- NOT-HALT (Sim, sofort) und Stopp 1 (bahntreue Verzögerung) mit Quittierung
+- Inverse dynamics using the recursive Newton-Euler algorithm, including tool and payload (mass, center of gravity, inertia), rotor inertia, friction and external TCP force
+- Torque curves for J1–J6, peak/mean/RMS values, motor load with limit and warning lines, overload ranges, load heatmap
+- Joint rings in the 3D model colored by motor load
 
 </details>
 
-## Schnellstart
+<details>
+<summary><b>Analysis &amp; interaction</b></summary>
 
-Voraussetzung: [Node.js](https://nodejs.org/) ≥ 22.12 (wegen Vite 8 / Vitest 5).
+- Timeline: start, pause, resume, stop, reset, speed, single step forward/backward, scrubbing
+- **Prediction tooltip**: hover over the path, timeline or chart to see the complete state (TCP, J1–J6, q̇, q̈, torques, motor load, critical axes) and a transparent preview robot
+- Changes trigger replanning, even during playback; the previous trajectory remains visible for comparison; **"Why did the motion change?"** explains cause and effect
+- **Control engineering**: PID joint control loop with anti-windup, D filter, actuator dynamics and saturation; step response (overshoot, rise/settling time, steady-state error, disturbance response) and trajectory tracking with or without torque feedforward. The plant parameters (inertia, holding torque) come from the robot model in its current pose.
+- **Comparison and optimization**: candidates from planners × profiles × override, weighted multi-objective evaluation (time, energy, load, acceleration, jerk, safety), Pareto marking, one-click adoption
+
+</details>
+
+<details>
+<summary><b>Safety concept (simulation)</b></summary>
+
+- States: normal operation · warning · critical · collision · invalid trajectory · simulation stop
+- Collision and clearance (obstacles, safety zones, floor, simplified self-collision), workspace, joint, velocity, torque and load limits, proximity to singularities, reduced speed (250 mm/s)
+- Critical spots are marked directly in 3D (contact points, connecting line, colored obstacles); clicking an event jumps to that moment and focuses the camera
+- Emergency stop (simulated, immediate) and Stop 1 (deceleration along the path), both with acknowledgment
+
+</details>
+
+## Quick start
+
+Requirement: [Node.js](https://nodejs.org/) ≥ 22.12 (due to Vite 8 / Vitest 5).
 
 ```bash
 git clone https://github.com/JODO1208/industrial-robot-simulator.git
@@ -122,113 +124,113 @@ npm install
 npm run dev
 ```
 
-Dann <http://localhost:5173> öffnen.
+Then open <http://localhost:5173>.
 
-| Befehl | Zweck |
+| Command | Purpose |
 |---|---|
-| `npm test` | Unit-Tests der Rechenmodule |
-| `npm run build` | Produktions-Build nach `dist/` |
+| `npm test` | Unit tests for the calculation modules |
+| `npm run build` | Production build in `dist/` |
 
-Der Build (`dist/`) ist ein statisches Bundle mit relativen Pfaden und kann von jedem Webserver bzw. GitHub Pages ausgeliefert werden (Workflow: [.github/workflows/pages.yml](.github/workflows/pages.yml)).
+The build (`dist/`) is a static bundle with relative paths and can be served by any web server or by GitHub Pages (workflow: [.github/workflows/pages.yml](.github/workflows/pages.yml)).
 
-### Bedienung (Kurzfassung)
+### Controls (summary)
 
-| Aktion | Bedienung |
+| Action | Control |
 |---|---|
-| Wiedergabe starten/pausieren | Leertaste oder ▶ |
-| Einzelschritt | ← / → |
-| Zurücksetzen | Home |
-| NOT-HALT (Simulation) | Esc oder Schaltfläche |
-| Objekt bearbeiten | anklicken → Gizmo (G verschieben, R drehen, S skalieren), Entf löscht |
-| Punkt in Szene setzen | ⌖ bei Start/Ziel bzw. „+ in Szene“ bei Zwischenpunkten |
-| Zustand vorhersagen | Maus über Bahn, Timeline oder Diagramm |
+| Start or pause playback | Space bar or ▶ |
+| Single step | ← / → |
+| Reset | Home |
+| Emergency stop (simulation) | Esc or button |
+| Edit an object | Click it → gizmo (G move, R rotate, S scale), Del deletes it |
+| Place a point in the scene | ⌖ for start/target, or "+ in Szene" for via points |
+| Predict the state | Hover over the path, timeline or chart |
 
-## Technologie & Architektur
+## Technology and architecture
 
-| Bereich | Wahl | Begründung |
+| Area | Choice | Rationale |
 |---|---|---|
-| Sprache | TypeScript (strict) | typsichere Mathematik- und Datenmodelle, gleiche Sprache für Kern und UI |
-| 3D | three.js über React Three Fiber + drei | ausgereiftes WebGL-Ökosystem, deklarativer Szenengraph, TransformControls/OrbitControls |
-| UI-Zustand | zustand | minimaler Store, Zugriff aus dem Render-Loop ohne Re-Render |
-| Diagramme | eigene Canvas-Komponenten | synchroner Cursor bei 60 fps, Grenzlinien/Bänder, keine schwere Abhängigkeit |
-| Build/Test | Vite 8, Vitest 5 | schneller Dev-Server, Tests der reinen Rechenmodule in Node |
+| Language | TypeScript (strict) | Type-safe mathematical and data models, one language for core and UI |
+| 3D | three.js via React Three Fiber + drei | Mature WebGL ecosystem, declarative scene graph, TransformControls/OrbitControls |
+| UI state | zustand | Minimal store, accessible from the render loop without re-rendering |
+| Charts | Custom canvas components | Synchronized cursor at 60 fps, limit lines and bands, no heavy dependency |
+| Build/test | Vite 8, Vitest 5 | Fast dev server, pure calculation modules tested in Node |
 
 <details>
-<summary><b>Projektstruktur</b></summary>
+<summary><b>Project structure</b></summary>
 
 ```
 src/
-  core/                 reine Rechenlogik – keine UI-Abhängigkeiten, vollständig in Node testbar
-    math/               Vektoren, Rotationen (ABC, Quaternion, Log-Map), lineare Gleichungssysteme
-    robot/              Robotermodell, Vorwärtskinematik, Jacobi-Matrix, inverse Kinematik
-    trajectory/         Zeitprofile, Splines, Zeitparametrierung (stückweise)
+  core/                 pure calculation logic, no UI dependencies, fully testable in Node
+    math/               vectors, rotations (ABC, quaternion, log map), systems of linear equations
+    robot/              robot model, forward kinematics, Jacobian, inverse kinematics
+    trajectory/         time profiles, splines, time parameterization (piecewise)
     planning/           PTP, LIN, SPLINE, RRT-Connect
-    dynamics/           RNEA, Massenmatrix, Reibung
-    collision/          SDF-Primitiven, Kapsel-Abstände, Roboter-vs.-Welt
-    control/            PID, Regelkreissimulation, Sprungantwort-Kennwerte, Auslegung
-    safety/             Sicherheitsbewertung und Ereignisse
-    optimize/           Kandidatenerzeugung, Mehrzielbewertung, Pareto
-    sim/                Pipeline (IK → Planung → Zeit → Dynamik → Sicherheit), Erklärungen
-    program/            Roboterprogramm (Schritte, Greifen/Ablegen), Programmsimulation
-  state/                Anwendungszustand, Wiedergabe, Stopp-Logik
-  scene/                3D-Darstellung (Roboter, Umgebung, Bahnen, Marker)
-  charts/               Canvas-Zeitreihen und Heatmap
-  ui/                   Panels, Timeline, Dock-Tabs, Tooltip
-tests/                  Unit-Tests der Kernmodule
-docs/                   Modell-, Architektur- und Sicherheitsdokumentation
+    dynamics/           RNEA, mass matrix, friction
+    collision/          SDF primitives, capsule distances, robot vs. world
+    control/            PID, control loop simulation, step response metrics, controller design
+    safety/             safety evaluation and events
+    optimize/           candidate generation, multi-objective evaluation, Pareto
+    sim/                pipeline (IK → planning → timing → dynamics → safety), explanations
+    program/            robot program (steps, pick/place), program simulation
+  state/                application state, playback, stop logic
+  scene/                3D view (robot, environment, paths, markers)
+  charts/               canvas time series and heatmap
+  ui/                   panels, timeline, dock tabs, tooltip
+tests/                  unit tests for the core modules
+docs/                   model, architecture and safety documentation
 ```
 
 </details>
 
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (in German).
 
-## Wissenschaftliche Grundlagen
+## Scientific background
 
-Kinematik, IK, Planung, Zeitparametrierung, Dynamik, Kollision, Regelung, Optimierung und
-alle Modellgrenzen sind in **[docs/MODEL.md](docs/MODEL.md)** beschrieben, inklusive Literatur.
-Wesentliche Verfahren:
+Kinematics, IK, planning, time parameterization, dynamics, collision, control, optimization and
+all model limitations are described in **[docs/MODEL.md](docs/MODEL.md)** (in German), including references.
+Key methods:
 
-- Damped-Least-Squares-IK (Buss 2004), geometrische Jacobi-Matrix
-- Doppel-S-Profil (Biagiotti & Melchiorri 2008), quintische Polynome
-- RRT-Connect (Kuffner & LaValle 2000), Shortcutting (Geraerts & Overmars 2007)
-- Rekursiver Newton-Euler (Craig; Siciliano et al.), dynamische Zeitskalierung (Hollerbach 1984)
-- Konvexe SDF + Golden-Section-Suche für exakte Kapsel-Abstände; Segment-Segment nach Ericson (2005); GJK für Greifer und Werkstück als exakte Quader
+- Damped least squares IK (Buss 2004), geometric Jacobian
+- Double-S profile (Biagiotti & Melchiorri 2008), quintic polynomials
+- RRT-Connect (Kuffner & LaValle 2000), shortcutting (Geraerts & Overmars 2007)
+- Recursive Newton-Euler (Craig; Siciliano et al.), dynamic time scaling (Hollerbach 1984)
+- Convex SDF + golden-section search for exact capsule distances; segment-segment according to Ericson (2005); GJK for gripper and workpiece as exact boxes
 
 ## Tests
 
-68 Unit-Tests (`npm test`) prüfen die Rechenmodule gegen Handrechnungen, Energiebilanzen und bekannte Formeln.
+68 unit tests (`npm test`) check the calculation modules against manual calculations, energy balances and established formulas.
 
 <details>
-<summary><b>Was genau geprüft wird</b></summary>
+<summary><b>What exactly is tested</b></summary>
 
-- Vorwärtskinematik gegen Handrechnung, Jacobi-Matrix gegen numerische Ableitung
-- IK-Rundlauf FK(IK(x)) = x, Fehlschlag außerhalb der Reichweite, Gelenkgrenzen
-- Zeitprofile: Randbedingungen, Monotonie, Einhaltung von v/a/Ruck, analytische Dauer
-- LIN bleibt auf der Geraden; PTP ist synchron; Bewegungszeit-Vorgabe wird eingehalten
-- Dynamik: g(q) = ∂U/∂q, Massenmatrix symmetrisch positiv definit, Leistungsbilanz q̇ᵀτ = dT/dt, Nutzlast-Hebelarm exakt, externe Kraft über Jᵀ, Steiner-Satz
-- Kollision: SDFs, Kapsel-Box-Abstand, Segment-Segment, Roboter vs. Welt; PTP kollidiert in der Standardzelle, RRT nicht; RRT deterministisch
-- PID: Sättigung, Anti-Windup, Überschwingen nach 2.-Ordnung-Formel, stationäre Abweichung τ/Kp (PD) bzw. 0 (PID), Trägheitseinfluss, Auslegung
-- Sicherheit: Zustandsklassifikation, Gelenkgrenzen, reduzierte Geschwindigkeit, Nennlast
-- Optimierung: Gewichtung, Ausschluss unzulässiger Kandidaten, Normierung, Pareto-Front
-- Momentenbasierte Zeitskalierung beseitigt Überlast
-- Ablauf: Standardzyklus kollisionsfrei, stetige Zeit und Gelenkstellung über Schrittgrenzen, Ziele erreicht, Nutzlast nur zwischen Greifen und Ablegen, Cache, Abbruch bei unerreichbarem Schritt, Zyklusschluss
+- Forward kinematics against manual calculation, Jacobian against numerical differentiation
+- IK round trip FK(IK(x)) = x, failure outside the reachable range, joint limits
+- Time profiles: boundary conditions, monotonicity, compliance with v/a/jerk limits, analytical duration
+- LIN stays on the straight line; PTP is synchronized; the specified motion time is met
+- Dynamics: g(q) = ∂U/∂q, mass matrix symmetric positive definite, power balance q̇ᵀτ = dT/dt, exact payload lever arm, external force via Jᵀ, parallel axis theorem
+- Collision: SDFs, capsule-box distance, segment-segment, robot vs. world; PTP collides in the standard cell, RRT does not; RRT is deterministic
+- PID: saturation, anti-windup, overshoot according to the second-order formula, steady-state error τ/Kp (PD) or 0 (PID), influence of inertia, controller design
+- Safety: state classification, joint limits, reduced speed, rated load
+- Optimization: weighting, exclusion of infeasible candidates, normalization, Pareto front
+- Torque-based time scaling eliminates overload
+- Program: standard cycle free of collisions, continuous time and joint configuration across step boundaries, targets reached, payload only between pick and place, cache, abort if a step is unreachable, cycle closure
 
 </details>
 
-## Grenzen des Modells (Auszug)
+## Model limitations (summary)
 
-- Starre Glieder und Getriebe, keine Elastizitäten, kein Getriebespiel; Reibung vereinfacht
-- Beispielparameter eines fiktiven Roboters; Momentengrenzen sind konstant (keine Drehzahl-Moment-Kennlinie)
-- Kollisionsmodell aus Kapseln/Quadern/Zylindern; Prüfung an Abtastpunkten (10 ms)
-- RRT-Pfade werden mit Genauhalt an Wegpunkten ausgeführt (optional geglättet), nicht zeitoptimal
-- Regelkreis als entkoppelte Einzelachse; keine Kaskadenregelung realer Antriebe
-- Energie ist eine grobe Abschätzung
-- Das Sicherheitsmodell ist konzeptionell und nicht normkonform nachgewiesen
+- Rigid links and gears, no elasticity, no gear backlash; simplified friction
+- Example parameters of a fictional robot; torque limits are constant (no speed-torque curve)
+- Collision model made of capsules, boxes and cylinders; checked at sampling points (10 ms)
+- RRT paths are executed with exact stops at waypoints (optionally smoothed), not time-optimal
+- Control loop modeled as a decoupled single axis; no cascaded control as in real drives
+- Energy is a rough estimate
+- The safety model is conceptual and has not been verified for compliance with standards
 
-## Mitwirken
+## Contributing
 
-Beiträge sind willkommen – siehe [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) (in German).
 
-## Lizenz
+## License
 
 [MIT](LICENSE)
